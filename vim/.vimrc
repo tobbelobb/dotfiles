@@ -39,10 +39,11 @@ set smarttab
 " Just want to find the tags files.
 " The .git dirs in parent dirs were supposed to be searched by default
 " But they weren't
-set tags=./tags,../.git/tags,../../.git/tags,../../../.git/tags
-
+"set tags=./tags,tags,../.git/tags,../../.git/tags,../../../.git/tags,/home/torbjorn/repos/IsaacLab/tags,/home/torbjorn/mambaforge/envs/env_isaaclab/lib/python3.10/site-packages/isaacsim/extsPhysics/tags
+set tags=./tags,tags,../.git/tags,../../.git/tags,../../../.git/tags,/home/torbjorn/repos/IsaacLab/tags,/home/torbjorn/mambaforge/envs/env_isaaclab/lib/python3.10/site-packages/isaacsim/tags
 
 set autoindent
+set smartindent
 set nu
 set undofile
 set ignorecase
@@ -61,11 +62,11 @@ nnoremap <F1> <ESC>
 vnoremap <F1> <ESC>
 
 " Format Rust code upon save
-let g:rustfmt_autosave = 1
-function! Formatonsave()
-  let l:formatdiff = 1
-  py3file ~/.vim/clang-format.py
-endfunction
+"let g:rustfmt_autosave = 1
+"function! Formatonsave()
+"  let l:formatdiff = 1
+"  py3file ~/.vim/clang-format.py
+"endfunction
 " Format C++ code upon save
 "autocmd BufWritePre *.h,*.cc,*.cpp,*.hxx,*.cxx,*.c++,*.h++ call Formatonsave()
 
@@ -84,13 +85,13 @@ imap öö <Esc>
 "cmap ö <Esc>
 nmap Ö :w<Esc>
 "map ä :py3file ~/.vim/clang-format.py<cr>
-map ä :RustFmt<cr>
+"map ä :RustFmt<cr>
 "imap ä :w<Esc>
 "cmap ä <Esc>
 inoremap ää <right><Esc>
 nmap Ä :w<Esc>
 "map æ :py3file ~/.vim/clang-format.py<cr>
-map æ :RustFmt<cr>
+"map æ :RustFmt<cr>
 "nmap æ :w<Esc>
 "vmap æ :w<Esc>
 "cmap æ <Esc>
@@ -103,14 +104,14 @@ imap fd <Esc>
 " Experimental. Alleviate finger strain from typing braces
 imap fB {<cr>}<up><end><cr>
 imap fb {}
-imap ¨ #[()]
+"imap ¨ #[()]
 
 set winaltkeys=no
 set clipboard=unnamed,unnamedplus
 set notitle
 " λ lambda
 inoremap <C-l> <C-v>u3bb<Space>
-let g:clang_library_path="/usr/lib/llvm-3.5/lib"
+"let g:clang_library_path="/usr/lib/llvm-3.5/lib"
 " Shift-j/k inserts blank line below/above
 nnoremap <S-k> m`O<esc>``
 nnoremap <S-j> m`o<esc>``
@@ -148,17 +149,24 @@ au BufReadPost * if line("'\"") > 0 && line("'\"") <= line("$")
 endif
 " Try a little bit harder to get highlighting of multiline comments and
 " strings right...
-" syntax sync minlines=500
+syntax sync minlines=1000
 " Try even harder to get highlightning right...
-"autocmd BufEnter * :syntax sync fromstart
+"autocmd BufEnter,BufReadPost *.html syntax sync fromstart
+" Try even harder
+autocmd BufReadPost *.html set syntax=html | syntax sync fromstart
+autocmd BufReadPost *.html syntax sync fromstart
+autocmd BufWinEnter *.html syntax sync fromstart
+
 " Autoreload this file on save...
 augroup reload_vimrc " {
     autocmd!
     autocmd BufWritePost $MYVIMRC source $MYVIMRC
 augroup END " }
 " Save folds and restore when file is re-opened
-"au BufWinLeave * mkview
-"au BufWinEnter * silent loadview
+au BufWinLeave * mkview
+au BufWinEnter * silent loadview
+" Use one columns for viewing fold marks
+set foldcolumn=1
 " Base html-indenting on <p> as well...
 let g:html_indent_inctags = "p"
 " Don't indent on &! Never!
@@ -275,8 +283,9 @@ autocmd BufWritePre * :call <SID>StripTrailingWhitespaces()
 " color torte
 " color vividchalk
 " color peachpuff
-color morning
-"color delek
+" color morning
+" color delek
+color evening
 
 " Use colors to signify if we're in insert mode or nor
 au InsertEnter * hi StatusLine ctermfg=Red
@@ -362,7 +371,7 @@ map <F4> :e %:p:s,.h++$,.X123X,:s,.c++$,.h++,:s,.X123X$,.c++,<CR>
 " map <F4> :e %:p:s,.h$,.X123X,:s,.cpp$,.h,:s,.X123X$,.cpp,<CR>
 
 
-set path+=**
+"set path+=**
 set wildmenu
 set wildmode=longest:full
 set wildignore+=*.lock
@@ -383,36 +392,37 @@ call plug#begin('~/.vim/bundle')
 
 "Plug 'mckellygit/vim-rtags'
 Plug 'ctrlpvim/ctrlp.vim'
-Plug 'rust-lang/rust.vim'
+"Plug 'rust-lang/rust.vim'
 Plug 'neoclide/coc.nvim', {'branch': 'release'}
 Plug 'cespare/vim-toml', { 'branch': 'main' }
 Plug 'tpope/vim-fugitive'
-
-au FocusLost * :wa
+"Plug 'ludovicchabant/vim-gutentags'
 
 call plug#end()
 
+au FocusLost * :wa
+" Cache directory for tag files (if you want a centralized location)
+" let g:gutentags_cache_dir = expand('~/.cache/tags')
+
 
 " Tab completion with rust coc
-inoremap <silent><expr> <TAB>
-      \ pumvisible() ? "\<C-n>" :
-      \ CheckBackspace() ? "\<TAB>" :
-      \ coc#refresh()
-inoremap <expr><S-TAB> pumvisible() ? "\<C-p>" : "\<C-h>"
-function! CheckBackspace() abort
-  let col = col('.') - 1
-  return !col || getline('.')[col - 1]  =~# '\s'
-endfunction
+"inoremap <silent><expr> <TAB>
+"      \ pumvisible() ? "\<C-n>" :
+"      \ CheckBackspace() ? "\<TAB>" :
+"      \ coc#refresh()
+"inoremap <expr><S-TAB> pumvisible() ? "\<C-p>" : "\<C-h>"
+"function! CheckBackspace() abort
+"  let col = col('.') - 1
+"  return !col || getline('.')[col - 1]  =~# '\s'
+"endfunction
 " Use <c-space> to trigger completion.
-if has('nvim')
-  inoremap <silent><expr> <c-space> coc#refresh()
-else
-  inoremap <silent><expr> <c-@> coc#refresh()
-endif
+"if has('nvim')
+"  inoremap <silent><expr> <c-space> coc#refresh()
+"else
+"  inoremap <silent><expr> <c-@> coc#refresh()
+"endif
 " Make <CR> auto-select the first completion item and notify coc.nvim to
 " format on enter, <cr> could be remapped by other vim plugin
-inoremap <silent><expr> <cr> pumvisible() ? coc#_select_confirm()
-                              \: "\<C-g>u\<CR>\<c-r>=coc#on_enter()\<CR>"
 
 " Jumping around with rust coc
 nmap <silent> gd <Plug>(coc-definition)
@@ -424,22 +434,39 @@ nmap <silent> gn <Plug>(coc-diagnostic-next)
 " Use gk to show documentation in preview window.
 nnoremap <silent> gk :call ShowDocumentation()<CR>
 " Use gb to open documentation in browser.
-nnoremap <silent> gb :CocCommand rust-analyzer.openDocs<CR>
+"nnoremap <silent> gb :CocCommand rust-analyzer.openDocs<CR>
 
-function! ShowDocumentation()
-  if CocAction('hasProvider', 'hover')
-    call CocActionAsync('doHover')
+"function! ShowDocumentation()
+"  if CocAction('hasProvider', 'hover')
+"    call CocActionAsync('doHover')
+"  else
+"    call feedkeys('K', 'in')
+"  endif
+"endfunction
+
+function! ToggleCocInlayHints()
+  if get(g:, 'coc_inlay_hints_enabled', 1)
+    call coc#config('inlayHint.enable', v:false)
+    let g:coc_inlay_hints_enabled = 0
+    echo 'Coc inlay hints: OFF'
   else
-    call feedkeys('K', 'in')
+    call coc#config('inlayHint.enable', v:true)
+    let g:coc_inlay_hints_enabled = 1
+    echo 'Coc inlay hints: ON'
   endif
+  CocRestart
 endfunction
 
-autocmd CursorHold * silent call CocActionAsync('highlight')
-nmap <leader>rr <Plug>(coc-rename)
 
-nnoremap <silent> <leader>? :call CocAction('diagnosticInfo') <CR>
-nnoremap <silent> <leader>a :call CocAction('diagnosticRefresh') <CR>
-nnoremap <silent> <leader>q :call CocAction('diagnosticToggleBuffer') <CR>
+
+"autocmd CursorHold * silent call CocActionAsync('highlight')
+nmap <leader>rn <Plug>(coc-rename)
+nmap <leader>sh :CocCommand clangd.switchSourceHeader<CR>
+nnoremap <leader>ih :call ToggleCocInlayHints()<CR>
+
+"nnoremap <silent> <leader>? :call CocAction('diagnosticInfo') <CR>
+"nnoremap <silent> <leader>a :call CocAction('diagnosticRefresh') <CR>
+"nnoremap <silent> <leader>q :call CocAction('diagnosticToggleBuffer') <CR>
 
 "augroup mygroup
 "  autocmd!
@@ -455,10 +482,10 @@ nnoremap <silent> <leader>q :call CocAction('diagnosticToggleBuffer') <CR>
 
 hi MatchParen cterm=bold ctermbg=none ctermfg=red
 
-map <leader>t :RustTest<cr>
+"map <leader>t :RustTest<cr>
 
-compiler cargo
-map <leader>! :make run<cr>
+"compiler cargo
+"map <leader>! :make run<cr>
 
 inoremap <S-Tab> <C-V><Tab>
 
@@ -468,7 +495,9 @@ let &t_TI = ""
 let &t_TE = ""
 
 " Toggle background transparency
-let g:isTransparent = 0
+hi Normal guibg=NONE ctermbg=NONE
+hi EndOfBuffer guibg=NONE ctermbg=NONE
+let g:isTransparent = 1
 function! BGToggleTransparency()
   if g:isTransparent == 1
     let g:isTransparent = 0
@@ -533,6 +562,14 @@ imap <F8>   <Esc>:call SwitchColor(1)<CR>
 
  map <S-F8>      :call SwitchColor(-1)<CR>
 imap <S-F8> <Esc>:call SwitchColor(-1)<CR>
+
+"function! s:enable_coc_for_type()
+"        let l:filesuffix_whitelist = ['c', 'cpp', 'h', 'asm', 'hpp', 'vim', 'sh', 'py']
+"	if index(l:filesuffix_whitelist, expand('%:e')) == -1
+"		let b:coc_enabled = 0
+"	endif
+"endfunction
+"autocmd BufRead,BufNewFile * call s:enable_coc_for_type()
 
 "let g:node_client_debug = 1
 "let $NODE_CLIENT_LOG_FILE = '/home/torbjorn/.vim/coc-logfile'
