@@ -11,8 +11,20 @@
 	oldfile = log --all --full-history --
 	st = status
   listfiles = diff-tree --no-commit-id --name-only -r
+	rst = "!f(){ \n  git status --porcelain=v1 --untracked-files=no;\n  git submodule foreach --recursive \"\n    git status --porcelain=v1 --untracked-files=no |\n    sed -e \\\"s#^#\\$displaypath/#\\\"\n  \";\n}; f"
+	rdiff = "!f(){ \n  git diff --no-ext-diff;\n  git submodule foreach --recursive \"\n    echo; echo \\\"--- \\$displaypath\\\";\n    git diff --no-ext-diff --relative\n  \";\n}; f"
+  oldversion = "!f() { \n    if [ $# -ne 3 ]; then \n      echo 'usage: git oldversion <rev> <path-in-repo> <dest-path>' >&2; exit 2; \n    fi; \n    rev=\"$1\"; src=\"$2\"; dest=\"$3\"; \n    # ensure we are in a repo \n    git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo 'not inside a git repo' >&2; exit 1; }; \n    # ensure the file exists at that rev \n    git cat-file -e \"${rev}:${src}\" 2>/dev/null || { echo \"no such file at ${rev}:${src}\" >&2; exit 1; }; \n    # create dest folder if needed \n    d=\"$(dirname -- \"$dest\")\"; [ -n \"$d\" ] && mkdir -p -- \"$d\"; \n    # write the old blob to dest \n    git show \"${rev}:${src}\" > \"$dest\"; \n  }; f"
 [filter "lfs"]
 	clean = git-lfs clean -- %f
 	smudge = git-lfs smudge -- %f
 	process = git-lfs filter-process
 	required = true
+[gui]
+	fontui = -family helvetica -size 13 -weight normal -slant roman -underline 0 -overstrike 0
+	fontdiff = -family courier -size 13 -weight normal -slant roman -underline 0 -overstrike 0
+	tabsize = 4
+	gcwarning = false
+[safe]
+	directory = /home/torbjorn/repos/isaacsim-app-template
+[core]
+	quotepath = false
