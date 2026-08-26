@@ -13,3 +13,4 @@ au BufRead,BufNewFile *.ino,*.pde set filetype=arduino
 autocmd BufNewFile,BufRead calendar.* setfiletype calendar
 autocmd BufNewFile,BufRead *.ros setfiletype lisp
 autocmd BufNewFile,BufRead *.h++ setfiletype cpp
+au BufNewFile,BufRead *.pine set filetype=pine
