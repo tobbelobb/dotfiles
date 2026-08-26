@@ -1,21 +1,20 @@
 {
-  "diagnostic.virtualText": false,
-  "diagnostic.joinMessageLines": true,
+  "diagnostic.enable": false,
+  "diagnostic.displaySign": false,
+  "diagnostic.displayVirtualText": false,
+  "diagnostic.displaySource": false,
+  "diagnostic.updateInInsert": false,
   "diagnostic.checkCurrentLine": false,
-  "diagnostic.messageTarget": "float",
-  "diagnostic.level": "hint",
-  "diagnostic.enableMessage": "jump",
-  "diagnostic.messageDelay": 200,
-  "suggest.autoTrigger": "none",
-  "signature.enable": true,
-  "coc.preferences.snippets.enable": false,
-  "rust-analyzer.enable": true,
-  "rust-analyzer.diagnostics.enable": true,
-  "rust-analyzer.inlayHints.enable": false,
-  "rust-analyzer.diagnostics.disabled": ["inactive_code"],
-  "rust-analyzer.serverPath": "/home/torbjorn/repos/ra-multiplex/target/release/ra-multiplex",
-  "rust-analyzer.checkOnSave.enable": true,
-  "rust-analyzer.trace.server": "verbose",
-  "rust-analyzer.cargo.buildScripts.enable": true,
-  "rust-analyzer.cargo.autoreload": true
+  "clangd.path": "clangd",
+  "clangd.arguments": [
+    "--background-index",
+    "--compile-commands-dir=build",
+    "--header-insertion=never",
+    "--completion-style=detailed",
+    "--all-scopes-completion",
+    "--clang-tidy"
+  ],
+  "suggest.noselect": false,
+  "inlayHint.enable": false,
+  "clangd.inlayHints.enable": false
 }
