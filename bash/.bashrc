@@ -10,12 +10,47 @@
 # See bash(1) for more options
 HISTCONTROL=ignoreboth
 
-# append to the history file, don't overwrite it
-shopt -s histappend
+# append to the history file, don't overwrite it. Also store multiline commands sanely
+shopt -s histappend cmdhist
 
-# for setting history length see HISTSIZE and HISTFILESIZE in bash(1)
-HISTSIZE=1000
-HISTFILESIZE=2000
+# ---- Long, shared Bash history ----
+
+# Keep a large amount of searchable history.
+HISTSIZE=200000
+HISTFILESIZE=500000
+
+# Helpful when inspecting history with the `history` command.
+HISTTIMEFORMAT='%F %T  '
+
+# After every command:
+#   - write this tab's new commands to disk
+#   - import new commands written by other tabs
+__history_sync() {
+    builtin history -a
+    builtin history -n
+}
+
+# Preserve existing GNOME Terminal/VTE prompt hooks.
+if declare -p PROMPT_COMMAND 2>/dev/null | grep -q 'declare \-a'; then
+    [[ " ${PROMPT_COMMAND[*]} " == *" __history_sync "* ]] ||
+        PROMPT_COMMAND=(__history_sync "${PROMPT_COMMAND[@]}")
+else
+    case ";${PROMPT_COMMAND-};" in
+        *";__history_sync;"*) ;;
+        *) PROMPT_COMMAND="__history_sync${PROMPT_COMMAND:+; $PROMPT_COMMAND}" ;;
+    esac
+fi
+
+# ---- End long, shared Bash history ----
+#
+# Fuzzy interactive Ctrl-R history search.
+if fzf --bash >/dev/null 2>&1; then
+    eval "$(fzf --bash)"
+elif [[ -f /usr/share/doc/fzf/examples/key-bindings.bash ]]; then
+    source /usr/share/doc/fzf/examples/key-bindings.bash
+fi
+
+
 
 # check the window size after each command and, if necessary,
 # update the values of LINES and COLUMNS.
@@ -131,6 +166,7 @@ PATH=$PATH:/home/torbjorn/.local/bin
 
 # These should go in .bash_profile, but that file is so hard to reload!
 PATH=$PATH:/home/torbjorn/scripts
+PATH=$PATH:/home/torbjorn/repos/gerp
 
 # Needed to run Emacs as daemon, see
 # https://www.emacswiki.org/emacs/EmacsAsDaemon
@@ -143,7 +179,7 @@ alias gitgraph="git log --graph --oneline --decorate --date=relative --all"
 alias gl="git branch; git log --oneline -n 10"
 
 # For rdm and rc that is home-compiled
-PATH=$PATH:/home/torbjorn/Downloads/rtags/bin
+#PATH=$PATH:/home/torbjorn/Downloads/rtags/bin
 
 PATH=$PATH:.luarocks/bin/
 
@@ -154,12 +190,10 @@ PATH=$PATH:/home/torbjorn/repos/esp-open-sdk/xtensa-lx106-elf/bin
 #PATH=$PATH:/home/torbjorn/eclipse-workspace/RepRapFirmware/Tools/crc32appender/linux-x86_64
 #PATH=$PATH:/home/torbjorn/Downloads/gcc-arm-none-eabi-10-2020-q4-major-x86_64-linux/gcc-arm-none-eabi-10-2020-q4-major
 
-PATH=$PATH:~/.roswell/bin
-
-
 alias ..="cd .."
 alias ...="cd ../.."
 alias ....="cd ../../.."
+alias .....="cd ../../../.."
 # cd to previous directory in bash is `cd -`. Avoid the need for space.
 alias cd-="cd -"
 alias cdlinc="cd ~/repos/line-collision-detector/linc/linc"
@@ -185,7 +219,51 @@ alias cdblog="cd /home/torbjorn/repos/torbjornludvigsen-com/blog"
 alias ok_sound="paplay /usr/share/sounds/freedesktop/stereo/complete.oga"
 alias cdhp="cd ~/repos/hangprinter/src"
 alias cdhpf="cd ~/repos/hangprinter/firmware/RepRapFirmware/Duet3"
-. "$HOME/.cargo/env"
+alias cdo="cd ~/repos/hp-orchestra"
+alias cdt="cd ~/repos/tobbens_boss/GTD"
+alias trash="gio trash"
+
+# "vf" = vim + fzf, with git-awareness
+vf() {
+  local query="$*"
+  local files sel filtered count
+
+  # Build candidate list
+  if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    files="$(git ls-files)"
+
+    # Add submodule tracked files (recursive), prefixed with submodule path
+    while IFS= read -r subpath; do
+      [[ -z "$subpath" ]] && continue
+      if [[ -d "$subpath" ]]; then
+        files+=$'\n'"$(git -C "$subpath" ls-files | sed "s|^|$subpath/|")"
+      fi
+    done < <(git submodule status --recursive 2>/dev/null | awk '{print $2}')
+  else
+    files="$(find . -type f -print | sed 's|^\./||')"
+  fi
+
+  # If user provided a query, use fzf fuzzy filtering to see how many matches there are
+  if [[ -n "$query" ]]; then
+    filtered="$(printf '%s\n' "$files" | fzf --filter="$query")"
+    count="$(printf '%s\n' "$filtered" | sed '/^$/d' | wc -l | tr -d ' ')"
+
+    if [[ "$count" == "0" ]]; then
+      echo "vf: no matches for \"$query\"" >&2
+      return 1
+    elif [[ "$count" == "1" ]]; then
+      sel="$(printf '%s\n' "$filtered" | head -n 1)"
+      vim -- "$sel"
+      return $?
+    fi
+  fi
+
+  # Interactive selection (always fuzzy). User must press Enter to confirm.
+  sel="$(printf '%s\n' "$files" | fzf --query="$query")" || return 1
+  [[ -n "$sel" ]] && vim -- "$sel"
+}
+
+bind '"\ee": history-expand-line'
 
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
@@ -193,5 +271,57 @@ export NVM_DIR="$HOME/.nvm"
 
 export CHALK_SOLVER_MAX_SIZE=20
 export CHALK_OVERFLOW_DEPTH=30000
+. "$HOME/.cargo/env"
+
 # Avoid having to tab twice when opening Cargo.toml
 export FIGNORE=".lock"
+
+export PATH=/home/torbjorn/repos/zombienet/dist:$PATH
+#export PATH=$PATH:/usr/local/cuda-12.1/bin
+#export CUDA_HOME=/usr/local/cuda-12.1
+export VSG_FILE_PATH="/home/torbjorn/Packages/vsg/share/vsgExamples"
+export LD_LIBRARY_PATH=/home/torbjorn/Packages/vsg/lib:$LD_LIBRARY_PATH
+
+export AIDER_EDITOR="vim"
+
+# >>> conda initialize >>>
+# !! Contents within this block are managed by 'conda init' !!
+__conda_setup="$('/home/torbjorn/mambaforge/bin/conda' 'shell.bash' 'hook' 2> /dev/null)"
+if [ $? -eq 0 ]; then
+    eval "$__conda_setup"
+else
+    if [ -f "/home/torbjorn/mambaforge/etc/profile.d/conda.sh" ]; then
+        . "/home/torbjorn/mambaforge/etc/profile.d/conda.sh"
+    else
+        export PATH="/home/torbjorn/mambaforge/bin:$PATH"
+    fi
+fi
+unset __conda_setup
+# <<< conda initialize <<<
+
+export JAVA_HOME="/usr/bin/java"
+export VCPKG_ROOT=~/repos/vcpkg
+export PATH=$VCPKG_ROOT:$PATH
+#export PYTHONNOUSERSITE=True
+#export PYTHONPATH=${PYTHONPATH}:${HOME}/.local/lib/python3.10/site-packages
+export PATH="/home/torbjorn/snap/bun-js/72/.bun/bin:$PATH"
+
+# Try to make openscad find hangprinter lib dependencies on its own
+export OPENSCADPATH="$HOME/repos/hangprinter/lib${OPENSCADPATH:+:$OPENSCADPATH}"
+
+eval "$(zoxide init --cmd cd bash)"
+
+# Function to update the terminal title with the next command
+preexec() {
+  # Get the current command from BASH_COMMAND
+  local cmd="$BASH_COMMAND"
+  # Skip some internal Bash commands or functions if needed
+  [[ "$cmd" =~ ^(echo|history|PROMPT_COMMAND|preexec|update_title|_zoxide_hook|__zoxide_hook|__history_sync) ]] && return
+
+  # Truncate long commands to 50 chars
+  cmd=$(echo "$cmd" | cut -c1-50)
+  echo -ne "\033]0;$cmd\007"
+}
+
+# Trap DEBUG to run before each command
+trap 'preexec' DEBUG
