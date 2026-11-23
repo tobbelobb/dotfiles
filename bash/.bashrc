@@ -322,6 +322,10 @@ if [[ $- == *i* && -t 1 ]]; then
   trap 'preexec' DEBUG
 fi
 
-
 # Added by Antigravity CLI installer
 export PATH="/home/torbjorn/.local/bin:$PATH"
+#
+# Machine-local overrides (not tracked in dotfiles)
+if [ -f ~/.bashrc.local ]; then
+    source ~/.bashrc.local
+fi
