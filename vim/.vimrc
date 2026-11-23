@@ -508,7 +508,7 @@ function! BGToggleTransparency()
     let g:isTransparent = 1
   endif
 endfunction
-nnoremap <C-x><C-t> :call BGToggleTransparency()<CR>
+nnoremap <leader>t :call BGToggleTransparency()<CR>
 
 if v:version < 700 || exists('loaded_switchcolor') || &cp
 	finish

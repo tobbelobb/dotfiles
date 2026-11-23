@@ -284,21 +284,6 @@ export LD_LIBRARY_PATH=/home/torbjorn/Packages/vsg/lib:$LD_LIBRARY_PATH
 
 export AIDER_EDITOR="vim"
 
-# >>> conda initialize >>>
-# !! Contents within this block are managed by 'conda init' !!
-__conda_setup="$('/home/torbjorn/mambaforge/bin/conda' 'shell.bash' 'hook' 2> /dev/null)"
-if [ $? -eq 0 ]; then
-    eval "$__conda_setup"
-else
-    if [ -f "/home/torbjorn/mambaforge/etc/profile.d/conda.sh" ]; then
-        . "/home/torbjorn/mambaforge/etc/profile.d/conda.sh"
-    else
-        export PATH="/home/torbjorn/mambaforge/bin:$PATH"
-    fi
-fi
-unset __conda_setup
-# <<< conda initialize <<<
-
 export JAVA_HOME="/usr/bin/java"
 export VCPKG_ROOT=~/repos/vcpkg
 export PATH=$VCPKG_ROOT:$PATH
@@ -309,19 +294,34 @@ export PATH="/home/torbjorn/snap/bun-js/72/.bun/bin:$PATH"
 # Try to make openscad find hangprinter lib dependencies on its own
 export OPENSCADPATH="$HOME/repos/hangprinter/lib${OPENSCADPATH:+:$OPENSCADPATH}"
 
+# opencode
+export PATH=/home/torbjorn/.opencode/bin:$PATH
+
 eval "$(zoxide init --cmd cd bash)"
 
-# Function to update the terminal title with the next command
+# Show the most recently executed command in the terminal tab title.
 preexec() {
-  # Get the current command from BASH_COMMAND
+  # Never write terminal escape sequences to pipes or files.
+  [[ -t 1 ]] || return
+
   local cmd="$BASH_COMMAND"
-  # Skip some internal Bash commands or functions if needed
+
+  # Ignore internal commands.
   [[ "$cmd" =~ ^(echo|history|PROMPT_COMMAND|preexec|update_title|_zoxide_hook|__zoxide_hook|__history_sync) ]] && return
 
-  # Truncate long commands to 50 chars
-  cmd=$(echo "$cmd" | cut -c1-50)
-  echo -ne "\033]0;$cmd\007"
+  # Remove newlines and truncate to 50 characters.
+  cmd="${cmd//$'\n'/ }"
+  cmd="${cmd:0:50}"
+
+  # Set terminal title using an OSC escape sequence.
+  printf '\033]0;%s\007' "$cmd"
 }
 
-# Trap DEBUG to run before each command
-trap 'preexec' DEBUG
+# Install the hook only for an interactive terminal.
+if [[ $- == *i* && -t 1 ]]; then
+  trap 'preexec' DEBUG
+fi
+
+
+# Added by Antigravity CLI installer
+export PATH="/home/torbjorn/.local/bin:$PATH"
